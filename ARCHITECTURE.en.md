@@ -25,7 +25,7 @@ The shared runtime surface across those paths includes:
 
 ## Key Entry Files
 
-The source paths you can open directly in this repository live under:
+These paths assume a separate local mirror under `_upstream/`. This checkout contains the documentation only.
 
 - `_upstream/claude-code-sourcemap/restored-src/src/main.tsx`
 - `_upstream/claude-code-sourcemap/restored-src/src/screens/REPL.tsx`
@@ -39,10 +39,10 @@ The source paths you can open directly in this repository live under:
 ```mermaid
 flowchart LR
     A[main.tsx] --> B{entry path}
-    B --> C[launchRepl()]
+    B --> C["launchRepl()"]
     B --> D[QueryEngine.ts]
     C --> E[REPL.tsx]
-    E --> G[query()]
+    E --> G["query()"]
     D --> G
     G --> H[tool execution and attachments]
     G --> I[memory and compaction]

@@ -48,6 +48,8 @@
 
 ## 提交前检查
 
+阅读和修改 Markdown 无需构建。以调用路径修订为例，先从 [架构图](./ARCHITECTURE.md) 定位入口，再对照 [模块索引](./MODULES/README.md) 检查受影响的章节。请在 PR 中注明核对过的镜像版本、文件路径与函数名。若入口变化，同步检查五种语言的 README，逐个打开语言切换链接，并在 Markdown 预览中检查图表。
+
 - 确认导航链接与中英文镜像同步
 - 确认源码路径仍指向 `_upstream/claude-code-sourcemap/restored-src/src/...`
 - 运行 `git diff --check`

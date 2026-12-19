@@ -48,6 +48,8 @@ This is a research-oriented documentation repository centered on source reading.
 
 ## Before Opening A PR
 
+No build is required for Markdown. For a call path change, locate the entry point in the [architecture map](./ARCHITECTURE.en.md) and use the [module index](./MODULES/README.en.md) to find affected sections. Include the mirror revision, file path and symbol in the PR. If an entry point changes, review all five READMEs, follow each language link and preview the diagrams.
+
 - confirm that navigation links and Chinese/English mirrors stay aligned
 - confirm that source paths still point to `_upstream/claude-code-sourcemap/restored-src/src/...`
 - run `git diff --check`

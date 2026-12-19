@@ -25,7 +25,7 @@
 
 ## 关键入口文件
 
-当前仓库里可直接复核的源码路径位于：
+以下路径假设你已将镜像放在本地的 `_upstream/` 下。该目录未随文档分发。
 
 - `_upstream/claude-code-sourcemap/restored-src/src/main.tsx`
 - `_upstream/claude-code-sourcemap/restored-src/src/screens/REPL.tsx`
@@ -39,10 +39,10 @@
 ```mermaid
 flowchart LR
     A[main.tsx] --> B{entry path}
-    B --> C[launchRepl()]
+    B --> C["launchRepl()"]
     B --> D[QueryEngine.ts]
     C --> E[REPL.tsx]
-    E --> G[query()]
+    E --> G["query()"]
     D --> G
     G --> H[tool execution and attachments]
     G --> I[memory and compaction]

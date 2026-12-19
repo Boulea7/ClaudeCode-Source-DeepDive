@@ -1,100 +1,41 @@
-[简体中文](./README.md) | [English](./README.en.md) | [繁體中文](./README.zh-TW.md) | [日本語](./README.ja.md)
+[简体中文](./README.md) · [繁體中文](./README.zh-TW.md) · [English](./README.en.md) · [日本語](./README.ja.md) · [Русский](./README.ru.md)
 
 # Claude Code Source Deep Dive
 
-`Claude Code` の公開ソースミラーを起点に読み解く非公式リサーチリポジトリです。
-
-このリポジトリが主に扱うのは、`main.tsx` から分岐する 2 つの入口経路がどのように共有の `query/runtime` 主線へ合流するか、そして tools、MCP、skills、plugins、permissions、memory、compact、tasks、prompts などの各システムがその主線にどう接続されるかです。
-
-詳細ドキュメントは主に簡体字中国語版と英語版です。このページは概要と導線をまとめた案内ページです。
-
-## ここで確認できること
-
-- 対話型経路が `main.tsx` から `launchRepl()`、`REPL.tsx` を経て `query()` に入る流れ
-- 非対話 / SDK 経路が `main.tsx` から `QueryEngine.ts` を経て `query()` に入る流れ
-- `Tool.ts` と `tools.ts` がツール契約、組み込みツール集合、MCP 統合後のツールプールをどう定義するか
-- `query.ts` がツール実行、attachments、compact、stop hooks、継続条件、ターン間の再読込をどう扱うか
-- どこまでがソースで確認済みで、どの名称や分岐に慎重な表現が必要か
-
-## 読み始める場所
-
-| 目的 | 入口 | 得られるもの |
-| --- | --- | --- |
-| まず全体像をつかむ | [ARCHITECTURE.en.md](./ARCHITECTURE.en.md) | 2 つの入口経路、共有主線、主要な入口ファイル |
-| サブシステムごとに読む | [MODULES/README.en.md](./MODULES/README.en.md) | 8 モジュールの概要、簡易版、詳細版への入口 |
-| prompt assembly を追う | [PROMPTS/README.en.md](./PROMPTS/README.en.md) | system prompt、agent prompt、skill injection の経路 |
-| gated branch を追う | [FEATURE-FLAGS/README.en.md](./FEATURE-FLAGS/README.en.md) | コンパイル時 gate、実行時 gate、条件付き経路の手がかり |
-| リポジトリを手早く回る | [SIMPLE/README.en.md](./SIMPLE/README.en.md) | 初見向けの短い読み方 |
-| そのまま深掘りする | [DEEP/README.en.md](./DEEP/README.en.md) | ソース追跡向けの長い読み方 |
-
-## 読み方の例
-
-### ルート A：まず全体地図を作る
-
-1. [ARCHITECTURE.en.md](./ARCHITECTURE.en.md)
-2. [MODULES/README.en.md](./MODULES/README.en.md)
-3. 任意のモジュールの `README.en.md`
-4. 任意のモジュールの `SIMPLE/README.en.md`
-5. 任意のモジュールの `DEEP/README.en.md`
-
-### ルート B：共有主線から追う
-
-1. [ARCHITECTURE.en.md](./ARCHITECTURE.en.md)
-2. [01-agent-loop-and-teams/README.en.md](./MODULES/01-agent-loop-and-teams/README.en.md)
-3. [02-planning-compaction-and-assistant/README.en.md](./MODULES/02-planning-compaction-and-assistant/README.en.md)
-4. [03-persistent-memory-system/README.en.md](./MODULES/03-persistent-memory-system/README.en.md)
-5. [05-tools-mcp-skills-and-plugins/README.en.md](./MODULES/05-tools-mcp-skills-and-plugins/README.en.md)
-6. [06-permissions-sandbox-and-trust/README.en.md](./MODULES/06-permissions-sandbox-and-trust/README.en.md)
-
-### ルート C：prompts、gate、遠隔経路から入る
-
-1. [PROMPTS/README.en.md](./PROMPTS/README.en.md)
-2. [FEATURE-FLAGS/README.en.md](./FEATURE-FLAGS/README.en.md)
-3. [07-remote-session-bridge-and-sdk/README.en.md](./MODULES/07-remote-session-bridge-and-sdk/README.en.md)
-4. [08-prompts-config-and-other-moats/README.en.md](./MODULES/08-prompts-config-and-other-moats/README.en.md)
-
-## 主要ドキュメントとディレクトリ
+端末からの入力と SDK からのリクエストは、どこから同じ処理を通るのでしょうか。この非公式の調査ノートでは、Claude Code の 2 つの入口から共通の `query()` ループまでをたどります。
 
 ```text
-.
-├── README.md
-├── README.en.md
-├── README.zh-TW.md
-├── README.ja.md
-├── ARCHITECTURE.md
-├── ARCHITECTURE.en.md
-├── DISCLAIMER.md
-├── DISCLAIMER.en.md
-├── MODULES/
-├── PROMPTS/
-├── FEATURE-FLAGS/
-├── SIMPLE/
-├── DEEP/
-├── COMPARISONS/
-├── EXAMPLES/
-├── ASSETS/
-└── AI-AGENT/
+main.tsx ─┬─ launchRepl() → screens/REPL.tsx ─┐
+          └─ QueryEngine.ts ──────────────────┴─→ query()
 ```
 
-最初の入口としては `README`、`ARCHITECTURE`、`MODULES`、`PROMPTS`、`FEATURE-FLAGS` から入ると流れをつかみやすくなります。`AI-AGENT/` は自動化向けの構造化補足レイヤーです。
+インストールやビルドは不要です。以下のリンクは英語版の資料に移動します。各ページから簡体字中国語版も開けます。
 
-## 読むときの境界
+## 1 ターンの処理を追う
 
-- これは非公式の研究リポジトリです
-- ソース事実の範囲は `ChinaSiro/claude-code-sourcemap` とローカルの `_upstream/claude-code-sourcemap/` ミラーです
-- `feature()`、GrowthBook、env gate は条件付き経路の存在を示すもので、公開 rollout をそのまま示すものではありません
-- `Buddy`、`KAIROS`、`PROACTIVE`、`voice`、`bridge`、`remote isolation` などの名称は、ソース上の表現と周辺文脈の範囲で扱います
+1. [アーキテクチャ図](./ARCHITECTURE.en.md) — ツールを取得してシステムプロンプトを組み立てる `REPL.tsx` と、メッセージや会話履歴を整える `QueryEngine.ts` を見比べます。
+2. [エージェントループ](./MODULES/01-agent-loop-and-teams/README.en.md) — `query.ts` でツールの実行、添付データの追加、停止時のフックを追い、ループが続く条件を確認します。
+3. [ツールと MCP](./MODULES/05-tools-mcp-skills-and-plugins/README.en.md) — `Tool.ts` のインターフェースを確認し、`tools.ts` の `assembleToolPool()` が組み込みツールと MCP ツールをどうまとめるかを調べます。
 
-詳細な境界は [DISCLAIMER.md](./DISCLAIMER.md) を参照してください。
+## テーマ別ガイド
 
-## 続けて読む
+[入門編](./SIMPLE/README.en.md) → [8 つのモジュール](./MODULES/README.en.md) → [実装の詳細](./DEEP/README.en.md)
 
-- [MODULES/README.en.md](./MODULES/README.en.md)
-- [PROMPTS/README.en.md](./PROMPTS/README.en.md)
-- [FEATURE-FLAGS/README.en.md](./FEATURE-FLAGS/README.en.md)
-- [COMPARISONS/README.en.md](./COMPARISONS/README.en.md)
-- [EXAMPLES/README.en.md](./EXAMPLES/README.en.md)
-- [ASSETS/README.en.md](./ASSETS/README.en.md)
-- [CONTRIBUTING.md](./CONTRIBUTING.md) / [CONTRIBUTING.en.md](./CONTRIBUTING.en.md)
-- [SECURITY.md](./SECURITY.md) / [SECURITY.en.md](./SECURITY.en.md)
-- [AI-AGENT](./AI-AGENT/)：自動化向けの構造化補足ノート
+| 疑問 | 読む順番 |
+| --- | --- |
+| 次のターンに何が残る？ | [コンテキストの圧縮](./MODULES/02-planning-compaction-and-assistant/README.en.md) → [永続メモリ](./MODULES/03-persistent-memory-system/README.en.md) |
+| ツールの実行可否はどこで決まる？ | [ツール一覧](./MODULES/05-tools-mcp-skills-and-plugins/README.en.md) → [権限とサンドボックス](./MODULES/06-permissions-sandbox-and-trust/README.en.md) |
+| プロンプトはどう組み立てる？ | [プロンプトとスキル](./PROMPTS/README.en.md) → [設定](./MODULES/08-prompts-config-and-other-moats/README.en.md) |
+| どの処理に有効化の条件がある？ | [機能フラグ](./FEATURE-FLAGS/README.en.md) → [端末 UI](./MODULES/04-buddy-voice-vim-and-terminal-ui/README.en.md) → [リモートセッションと SDK](./MODULES/07-remote-session-bridge-and-sdk/README.en.md) |
+
+## ソースでの確認方法
+
+このリポジトリに上流のソースは含まれません。[ChinaSiro/claude-code-sourcemap](https://github.com/ChinaSiro/claude-code-sourcemap) のローカルコピーで `restored-src/src/` を開きます。`screens/REPL.tsx` と `QueryEngine.ts` で `query(` を検索し、引数を比較してから `query.ts` の実装を確認してください。
+
+`feature()`、GrowthBook、環境変数による分岐だけでは一般公開の有無は判断できません。次の名称はコード内の文脈に沿って読んでください。
+
+`Buddy` · `KAIROS` · `PROACTIVE` · `voice` · `bridge` · `remote isolation`
+
+[比較メモ](./COMPARISONS/README.en.md) · [事例集（作成中）](./EXAMPLES/README.en.md) · [図表](./ASSETS/README.en.md) · [AI-AGENT](./AI-AGENT/)
+
+[免責事項](./DISCLAIMER.en.md) · [貢献ガイド](./CONTRIBUTING.en.md) · [セキュリティ](./SECURITY.en.md) · [MIT](./LICENSE)
