@@ -8,10 +8,6 @@ on:
 permissions:
   contents: read
 
-concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
-
 jobs:
   docs:
     runs-on: ubuntu-latest
@@ -24,13 +20,19 @@ jobs:
         shell: python3 {0}
         run: |
           import json
+          import re
           from pathlib import Path
 
           editions = {"README.md", "README.en.md", "README.zh-TW.md", "README.ja.md", "README.ru.md"}
+          link = re.compile(r"\[[^\[\]`]+\]\((?:\./)?(README[.\w-]*\.md)\)")
           for name in sorted(editions):
-              text = Path(name).read_text()
-              for target in editions - {name}:
-                  assert f"(./{target})" in text or f"({target})" in text, f"{name} -> {target}"
+              navigation = Path(name).read_text().splitlines()[0]
+              targets = set()
+              for entry in navigation.split(" · "):
+                  match = link.fullmatch(entry.strip())
+                  assert match, f"Invalid language link in {name}: {entry}"
+                  targets.add(match.group(1))
+              assert targets == editions, f"{name}: {targets ^ editions}"
 
           for page in Path(".").rglob("*.md"):
               if "AI-AGENT" in page.parts or ".github" in page.parts or str(page) in editions:
@@ -42,6 +44,7 @@ jobs:
               assert mirror.is_file(), f"Missing translation: {mirror}"
 
           index = json.loads(Path("AI-AGENT/repo-map.json").read_text())
+          assert index["reading_order"], "Reading order is empty"
           for page in index["reading_order"]:
               assert Path(page).is_file(), page
           modules = {f"{item['id']}-{item['name']}" for item in index["modules"]}
