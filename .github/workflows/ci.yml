@@ -1,0 +1,55 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  docs:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Check bilingual pages and module navigation
+        shell: python3 {0}
+        run: |
+          import json
+          import re
+          from pathlib import Path
+
+          editions = {"README.md", "README.en.md", "README.zh-TW.md", "README.ja.md", "README.ru.md"}
+          link = re.compile(r"\[[^\[\]`]+\]\((?:\./)?(README[.\w-]*\.md)\)")
+          for name in sorted(editions):
+              navigation = Path(name).read_text().splitlines()[0]
+              targets = set()
+              for entry in navigation.split(" · "):
+                  match = link.fullmatch(entry.strip())
+                  assert match, f"Invalid language link in {name}: {entry}"
+                  targets.add(match.group(1))
+              assert targets == editions, f"{name}: {targets ^ editions}"
+
+          for page in Path(".").rglob("*.md"):
+              if "AI-AGENT" in page.parts or ".github" in page.parts or str(page) in editions:
+                  continue
+              if page.name.endswith(".en.md"):
+                  mirror = page.with_name(page.name.removesuffix(".en.md") + ".md")
+              else:
+                  mirror = page.with_suffix(".en.md")
+              assert mirror.is_file(), f"Missing translation: {mirror}"
+
+          index = json.loads(Path("AI-AGENT/repo-map.json").read_text())
+          assert index["reading_order"], "Reading order is empty"
+          for page in index["reading_order"]:
+              assert Path(page).is_file(), page
+          modules = {f"{item['id']}-{item['name']}" for item in index["modules"]}
+          assert modules == {p.parent.name for p in Path("MODULES").glob("*/README.md")}
+          for name in sorted(modules):
+              data = json.loads((Path("MODULES") / name / "AI-AGENT/module-map.json").read_text())
+              assert f"{data['module_id']}-{data['module_name']}" == name, name
+              assert set(data["dependencies"]) <= modules, name
